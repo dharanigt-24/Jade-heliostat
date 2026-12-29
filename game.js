@@ -175,17 +175,25 @@ function getNearestTarget(list, maxDist = 75) {
   return nearest;
 }
 
+function restartCurrentLevel() {
+  gameState = 'playing';
+  loadLevel(currentLevelIndex);
+}
+
+function nextLevel() {
+  gameState = 'playing';
+  const nextIndex = (currentLevelIndex + 1) % levels.length;
+  loadLevel(nextIndex);
+}
+
 function interactAtCursor() {
   if (gameState === 'victory') {
-    gameState = 'playing';
-    const nextIndex = (currentLevelIndex + 1) % levels.length;
-    loadLevel(nextIndex);
+    nextLevel();
     return;
   }
 
   if (gameState === 'failure') {
-    gameState = 'playing';
-    loadLevel(currentLevelIndex);
+    restartCurrentLevel();
     return;
   }
 
@@ -234,6 +242,10 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'Enter') {
     cursor.isPressed = true;
     interactAtCursor();
+  } else if (e.code === 'KeyR') {
+    restartCurrentLevel();
+  } else if (e.code === 'KeyN') {
+    nextLevel();
   }
 });
 
