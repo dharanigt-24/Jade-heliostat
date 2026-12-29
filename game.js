@@ -53,6 +53,11 @@ let sunMirrorMounts = [];
 let lightCollectors = [];
 let trackingConnections = [];
 
+const counterweights = [
+  { x: 105, y: 420, baseY: 420, range: 35, speed: 1.2, phase: 0, crackProgress: 0.35 },
+  { x: 695, y: 430, baseY: 430, range: 40, speed: 1.5, phase: Math.PI, crackProgress: 0.65 }
+];
+
 function loadLevel(index) {
   const level = levels[index];
   currentLevelIndex = index;
@@ -211,6 +216,11 @@ function update(deltaTime) {
   for (const collector of lightCollectors) {
     collector.x = collector.baseX + Math.sin(elapsedTime * collector.speed + collector.phase) * collector.range;
     collector.illuminated = false;
+  }
+
+  for (const cw of counterweights) {
+    cw.y = cw.baseY + Math.sin(elapsedTime * cw.speed + cw.phase) * cw.range;
+    cw.crackProgress = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(elapsedTime * 0.9 + cw.phase));
   }
 
   // Detect collector illumination from mirror mounts
@@ -719,6 +729,48 @@ function drawSpotlightAndVisibility() {
   ctx.drawImage(visibilityCanvas, 0, 0);
 }
 
+function drawCounterweight({ x, y, crackProgress }) {
+  ctx.save();
+
+  // Suspension chain from top of terrace
+  ctx.strokeStyle = '#8b7335';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x, 340);
+  ctx.lineTo(x, y - 22);
+  ctx.stroke();
+
+  ctx.translate(x, y);
+
+  // Carved stone counterweight block
+  ctx.fillStyle = '#4e5659';
+  ctx.fillRect(-18, -22, 36, 44);
+  ctx.strokeStyle = '#6f797d';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-18, -22, 36, 44);
+
+  // Bronze top ring
+  ctx.fillStyle = '#b8943a';
+  ctx.fillRect(-6, -26, 12, 6);
+
+  // Progressive jagged cracks
+  ctx.strokeStyle = `rgba(255, 196, 110, ${0.35 + 0.65 * crackProgress})`;
+  ctx.lineWidth = 1.5 + crackProgress * 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-12, -14);
+  ctx.lineTo(-2, -4);
+  ctx.lineTo(-8, 8);
+  ctx.lineTo(4, 18);
+  if (crackProgress > 0.5) {
+    ctx.moveTo(10, -10);
+    ctx.lineTo(2, 2);
+    ctx.lineTo(12, 12);
+  }
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 function drawAllDayProgressHUD() {
   ctx.save();
   ctx.fillStyle = 'rgba(15, 26, 32, 0.72)';
@@ -784,6 +836,7 @@ function render() {
   sunMirrorMounts.forEach(drawSunMirrorMount);
   heliostats.forEach(drawJadeTabletHeliostat);
   lightCollectors.forEach(drawLightCollector);
+  counterweights.forEach(drawCounterweight);
   drawSpotlightAndVisibility();
   drawAllDayProgressHUD();
   if (gameState === 'victory') {
