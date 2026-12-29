@@ -3,30 +3,41 @@ const ctx = canvas.getContext('2d');
 
 let lastTime = 0;
 
-const heliostats = [
-  { x: 220, y: 475, angle: -0.35, scale: 1 },
-  { x: 400, y: 495, angle: 0.15, scale: 1.05 },
-  { x: 580, y: 475, angle: 0.4, scale: 1 }
+const levels = [
+  {
+    name: 'Level 1: Imperial Courtyard',
+    heliostats: [
+      { x: 400, y: 490, angle: 0, scale: 1.05 }
+    ],
+    sunMirrorMounts: [
+      { x: 240, y: 525, tilt: 0.35 }
+    ],
+    lightCollectors: [
+      { x: 400, y: 420, baseX: 400, range: 65, speed: 1.0, phase: 0, illuminated: false, charge: 0 }
+    ],
+    getConnections: (mirrors, helios, collectors) => [
+      { source: mirrors[0], target: helios[0], type: 'mirror-to-heliostat' },
+      { source: helios[0], target: collectors[0], type: 'heliostat-to-collector' }
+    ]
+  }
 ];
 
-const sunMirrorMounts = [
-  { x: 130, y: 525, tilt: -0.25 },
-  { x: 670, y: 525, tilt: 0.25 }
-];
+let currentLevelIndex = 0;
+let heliostats = [];
+let sunMirrorMounts = [];
+let lightCollectors = [];
+let trackingConnections = [];
 
-const lightCollectors = [
-  { x: 260, y: 415, baseX: 260, range: 70, speed: 1.4, phase: 0, illuminated: false, charge: 0 },
-  { x: 480, y: 435, baseX: 480, range: 90, speed: 1.1, phase: Math.PI / 2, illuminated: false, charge: 0 },
-  { x: 610, y: 405, baseX: 610, range: 55, speed: 1.7, phase: Math.PI, illuminated: false, charge: 0 }
-];
+function loadLevel(index) {
+  const level = levels[index];
+  currentLevelIndex = index;
+  heliostats = level.heliostats.map((h) => ({ ...h }));
+  sunMirrorMounts = level.sunMirrorMounts.map((m) => ({ ...m }));
+  lightCollectors = level.lightCollectors.map((c) => ({ ...c }));
+  trackingConnections = level.getConnections(sunMirrorMounts, heliostats, lightCollectors);
+}
 
-const trackingConnections = [
-  { source: sunMirrorMounts[0], target: heliostats[0], type: 'mirror-to-heliostat' },
-  { source: heliostats[0], target: lightCollectors[0], type: 'heliostat-to-collector' },
-  { source: heliostats[1], target: lightCollectors[1], type: 'heliostat-to-collector' },
-  { source: sunMirrorMounts[1], target: heliostats[2], type: 'mirror-to-heliostat' },
-  { source: heliostats[2], target: lightCollectors[2], type: 'heliostat-to-collector' }
-];
+loadLevel(0);
 
 let elapsedTime = 0;
 
