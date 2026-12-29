@@ -839,6 +839,20 @@ function drawVictoryScreen() {
   ctx.fillStyle = 'rgba(10, 20, 26, 0.78)';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+  // Subtle golden-jade victory aura
+  const winGlow = ctx.createRadialGradient(
+    canvas.width / 2,
+    canvas.height / 2,
+    30,
+    canvas.width / 2,
+    canvas.height / 2,
+    260
+  );
+  winGlow.addColorStop(0, 'rgba(111, 247, 197, 0.22)');
+  winGlow.addColorStop(1, 'rgba(111, 247, 197, 0)');
+  ctx.fillStyle = winGlow;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
   const boxW = 420;
   const boxH = 210;
   const boxX = (canvas.width - boxW) / 2;
@@ -870,7 +884,21 @@ function drawVictoryScreen() {
 
 function drawFailureScreen() {
   ctx.save();
-  ctx.fillStyle = 'rgba(20, 8, 10, 0.8)';
+  ctx.fillStyle = 'rgba(20, 8, 10, 0.82)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Crimson danger vignette
+  const loseVignette = ctx.createRadialGradient(
+    canvas.width / 2,
+    canvas.height / 2,
+    120,
+    canvas.width / 2,
+    canvas.height / 2,
+    460
+  );
+  loseVignette.addColorStop(0, 'rgba(217, 83, 79, 0)');
+  loseVignette.addColorStop(1, 'rgba(217, 83, 79, 0.35)');
+  ctx.fillStyle = loseVignette;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   const boxW = 420;
