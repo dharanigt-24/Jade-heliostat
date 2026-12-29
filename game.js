@@ -493,9 +493,70 @@ function drawTrackingConnections() {
   }
 }
 
+function drawSunlightBeams() {
+  const sunX = 620;
+  const sunY = 110;
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  // Incoming sunbeams from the sun to each mirror mount
+  for (const mount of sunMirrorMounts) {
+    const beamGrad = ctx.createLinearGradient(sunX, sunY, mount.x, mount.y - 16);
+    beamGrad.addColorStop(0, 'rgba(255, 245, 200, 0.15)');
+    beamGrad.addColorStop(1, 'rgba(255, 224, 130, 0.45)');
+
+    ctx.strokeStyle = beamGrad;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(sunX, sunY);
+    ctx.lineTo(mount.x, mount.y - 16);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 252, 230, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sunX, sunY);
+    ctx.lineTo(mount.x, mount.y - 16);
+    ctx.stroke();
+  }
+
+  // Reflected sunlight beams from mirror mounts to their nearest collector
+  for (const mount of sunMirrorMounts) {
+    let target = lightCollectors[0];
+    let minDist = Infinity;
+    for (const collector of lightCollectors) {
+      const d = Math.hypot(collector.x - mount.x, collector.y - mount.y);
+      if (d < minDist) {
+        minDist = d;
+        target = collector;
+      }
+    }
+
+    if (target) {
+      ctx.strokeStyle = 'rgba(255, 225, 130, 0.35)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(mount.x, mount.y - 16);
+      ctx.lineTo(target.x, target.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 250, 210, 0.8)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(mount.x, mount.y - 16);
+      ctx.lineTo(target.x, target.y);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawImperialTerraceGarden();
+  drawSunlightBeams();
   drawTrackingConnections();
   sunMirrorMounts.forEach(drawSunMirrorMount);
   heliostats.forEach(drawJadeTabletHeliostat);
