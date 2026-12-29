@@ -3,6 +3,17 @@ const ctx = canvas.getContext('2d');
 
 let lastTime = 0;
 
+const heliostats = [
+  { x: 220, y: 475, angle: -0.35, scale: 1 },
+  { x: 400, y: 495, angle: 0.15, scale: 1.05 },
+  { x: 580, y: 475, angle: 0.4, scale: 1 }
+];
+
+const sunMirrorMounts = [
+  { x: 130, y: 525, tilt: -0.25 },
+  { x: 670, y: 525, tilt: 0.25 }
+];
+
 function update(deltaTime) {
   // Game state updates will go here
 }
@@ -190,9 +201,103 @@ function drawImperialTerraceGarden() {
   drawStoneLantern(650, 354);
 }
 
+function drawJadeTabletHeliostat({ x, y, angle, scale = 1 }) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 28, 30, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Carved stone & bronze pedestal
+  ctx.fillStyle = '#5a6366';
+  ctx.fillRect(-22, 18, 44, 10);
+  ctx.fillStyle = '#707a7d';
+  ctx.fillRect(-14, 4, 28, 14);
+  ctx.fillStyle = '#b8943a';
+  ctx.fillRect(-10, -4, 20, 8);
+
+  // Rotating jade tablet assembly
+  ctx.save();
+  ctx.translate(0, -14);
+  ctx.rotate(angle);
+
+  // Bronze outer frame
+  ctx.fillStyle = '#9e7b2f';
+  ctx.fillRect(-18, -28, 36, 44);
+
+  // Jade tablet body
+  const jadeGrad = ctx.createLinearGradient(-14, -24, 14, 12);
+  jadeGrad.addColorStop(0, '#4ad6a8');
+  jadeGrad.addColorStop(0.5, '#1f9e75');
+  jadeGrad.addColorStop(1, '#126147');
+  ctx.fillStyle = jadeGrad;
+  ctx.fillRect(-14, -24, 28, 36);
+
+  // Specular highlight & carved rune line
+  ctx.strokeStyle = 'rgba(215, 255, 238, 0.65)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-11, -21, 22, 30);
+
+  ctx.beginPath();
+  ctx.moveTo(0, -15);
+  ctx.lineTo(0, 3);
+  ctx.moveTo(-6, -6);
+  ctx.lineTo(6, -6);
+  ctx.stroke();
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawSunMirrorMount({ x, y, tilt }) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 22, 22, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tripod / pedestal base
+  ctx.fillStyle = '#4f5659';
+  ctx.fillRect(-16, 14, 32, 8);
+  ctx.fillStyle = '#b8943a';
+  ctx.fillRect(-4, -8, 8, 22);
+
+  // Gimbal ring & sun-mirror disc
+  ctx.save();
+  ctx.translate(0, -16);
+  ctx.rotate(tilt);
+
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 18, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const mirrorGrad = ctx.createRadialGradient(-4, -4, 2, 0, 0, 15);
+  mirrorGrad.addColorStop(0, '#fffbe6');
+  mirrorGrad.addColorStop(0.55, '#f2d379');
+  mirrorGrad.addColorStop(1, '#b88a2e');
+  ctx.fillStyle = mirrorGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+  ctx.restore();
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawImperialTerraceGarden();
+  sunMirrorMounts.forEach(drawSunMirrorMount);
+  heliostats.forEach(drawJadeTabletHeliostat);
 }
 
 function gameLoop(timestamp) {
