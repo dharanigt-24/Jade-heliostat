@@ -67,8 +67,14 @@ loadLevel(0);
 let elapsedTime = 0;
 let dayProgress = 0;
 let allDayIllumination = 0;
+let spotlightAngle = 0;
 let gameState = 'playing';
 const DAY_DURATION = 45; // seconds for a full day cycle
+
+const visibilityCanvas = document.createElement('canvas');
+visibilityCanvas.width = canvas.width;
+visibilityCanvas.height = canvas.height;
+const visCtx = visibilityCanvas.getContext('2d');
 
 function getSunPosition() {
   const angle = Math.PI - dayProgress * Math.PI;
@@ -179,6 +185,7 @@ function update(deltaTime) {
 
   elapsedTime += deltaTime;
   dayProgress = (dayProgress + deltaTime / DAY_DURATION) % 1;
+  spotlightAngle = (spotlightAngle + deltaTime * 0.65) % (Math.PI * 2);
 
   let dx = 0;
   let dy = 0;
@@ -670,6 +677,48 @@ function drawSunlightBeams() {
   ctx.restore();
 }
 
+function drawSpotlightAndVisibility() {
+  visCtx.clearRect(0, 0, visibilityCanvas.width, visibilityCanvas.height);
+
+  // Dimmed darkness overlay for restricted visibility
+  visCtx.fillStyle = 'rgba(6, 12, 18, 0.72)';
+  visCtx.fillRect(0, 0, visibilityCanvas.width, visibilityCanvas.height);
+
+  visCtx.save();
+  visCtx.globalCompositeOperation = 'destination-out';
+
+  // Rotating spotlight cone from the terrace center
+  const originX = canvas.width / 2;
+  const originY = 380;
+  const coneLength = 420;
+  const coneHalfAngle = 0.28;
+
+  const coneGrad = visCtx.createRadialGradient(originX, originY, 15, originX, originY, coneLength);
+  coneGrad.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+  coneGrad.addColorStop(0.75, 'rgba(0, 0, 0, 0.65)');
+  coneGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+  visCtx.fillStyle = coneGrad;
+  visCtx.beginPath();
+  visCtx.moveTo(originX, originY);
+  visCtx.arc(originX, originY, coneLength, spotlightAngle - coneHalfAngle, spotlightAngle + coneHalfAngle);
+  visCtx.closePath();
+  visCtx.fill();
+
+  // Soft visibility pool around the player cursor
+  const cursorGrad = visCtx.createRadialGradient(cursor.x, cursor.y, 12, cursor.x, cursor.y, 110);
+  cursorGrad.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+  cursorGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  visCtx.fillStyle = cursorGrad;
+  visCtx.beginPath();
+  visCtx.arc(cursor.x, cursor.y, 110, 0, Math.PI * 2);
+  visCtx.fill();
+
+  visCtx.restore();
+
+  ctx.drawImage(visibilityCanvas, 0, 0);
+}
+
 function drawAllDayProgressHUD() {
   ctx.save();
   ctx.fillStyle = 'rgba(15, 26, 32, 0.72)';
@@ -735,6 +784,7 @@ function render() {
   sunMirrorMounts.forEach(drawSunMirrorMount);
   heliostats.forEach(drawJadeTabletHeliostat);
   lightCollectors.forEach(drawLightCollector);
+  drawSpotlightAndVisibility();
   drawAllDayProgressHUD();
   if (gameState === 'victory') {
     drawVictoryScreen();
