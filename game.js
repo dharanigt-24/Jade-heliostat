@@ -14,8 +14,20 @@ const sunMirrorMounts = [
   { x: 670, y: 525, tilt: 0.25 }
 ];
 
+const lightCollectors = [
+  { x: 260, y: 415, baseX: 260, range: 70, speed: 1.4, phase: 0 },
+  { x: 480, y: 435, baseX: 480, range: 90, speed: 1.1, phase: Math.PI / 2 },
+  { x: 610, y: 405, baseX: 610, range: 55, speed: 1.7, phase: Math.PI }
+];
+
+let elapsedTime = 0;
+
 function update(deltaTime) {
-  // Game state updates will go here
+  elapsedTime += deltaTime;
+
+  for (const collector of lightCollectors) {
+    collector.x = collector.baseX + Math.sin(elapsedTime * collector.speed + collector.phase) * collector.range;
+  }
 }
 
 function drawSky() {
@@ -293,11 +305,42 @@ function drawSunMirrorMount({ x, y, tilt }) {
   ctx.restore();
 }
 
+function drawLightCollector({ x, y }) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Subtle shadow on terrace
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 26, 18, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer brass collector ring
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 16, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Glowing jade-gold collector core
+  const coreGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, 14);
+  coreGrad.addColorStop(0, '#fff9d6');
+  coreGrad.addColorStop(0.45, '#6ff7c5');
+  coreGrad.addColorStop(1, 'rgba(31, 158, 117, 0.15)');
+  ctx.fillStyle = coreGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawImperialTerraceGarden();
   sunMirrorMounts.forEach(drawSunMirrorMount);
   heliostats.forEach(drawJadeTabletHeliostat);
+  lightCollectors.forEach(drawLightCollector);
 }
 
 function gameLoop(timestamp) {
