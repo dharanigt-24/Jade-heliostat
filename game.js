@@ -796,25 +796,41 @@ function drawCounterweight({ x, y, crackProgress }) {
 }
 
 function drawAllDayProgressHUD() {
+  const maxCrack = counterweights.reduce((max, cw) => Math.max(max, cw.crackProgress), 0);
+  let cwStatus = 'Stable';
+  let cwColor = '#6ff7c5';
+  if (maxCrack > 0.75) {
+    cwStatus = 'Critical';
+    cwColor = '#ff7b7b';
+  } else if (maxCrack > 0.45) {
+    cwStatus = 'Cracking';
+    cwColor = '#ffd97d';
+  }
+
   ctx.save();
-  ctx.fillStyle = 'rgba(15, 26, 32, 0.72)';
-  ctx.fillRect(16, 14, 270, 52);
+  ctx.fillStyle = 'rgba(15, 26, 32, 0.76)';
+  ctx.fillRect(16, 14, 290, 74);
   ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(16, 14, 270, 52);
+  ctx.strokeRect(16, 14, 290, 74);
 
   ctx.fillStyle = '#f5e6c4';
-  ctx.font = '12px system-ui, sans-serif';
+  ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.fillText(levels[currentLevelIndex].name, 26, 32);
 
   ctx.fillStyle = '#6ff7c5';
+  ctx.font = '12px system-ui, sans-serif';
   ctx.fillText(`All-Day Illumination: ${Math.round(allDayIllumination)}%`, 26, 52);
 
   // Day progress bar
   ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-  ctx.fillRect(190, 42, 84, 8);
+  ctx.fillRect(206, 42, 88, 8);
   ctx.fillStyle = '#ffd97d';
-  ctx.fillRect(190, 42, 84 * dayProgress, 8);
+  ctx.fillRect(206, 42, 88 * dayProgress, 8);
+
+  // Counterweight status
+  ctx.fillStyle = cwColor;
+  ctx.fillText(`Counterweights: ${cwStatus}`, 26, 72);
   ctx.restore();
 }
 
