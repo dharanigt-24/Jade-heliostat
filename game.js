@@ -7,8 +7,192 @@ function update(deltaTime) {
   // Game state updates will go here
 }
 
+function drawSky() {
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 380);
+  skyGrad.addColorStop(0, '#132433');
+  skyGrad.addColorStop(0.55, '#294c56');
+  skyGrad.addColorStop(1, '#84a595');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, canvas.width, 380);
+
+  // Soft sun/moon glow
+  const glow = ctx.createRadialGradient(620, 110, 10, 620, 110, 95);
+  glow.addColorStop(0, 'rgba(255, 240, 200, 0.95)');
+  glow.addColorStop(0.35, 'rgba(245, 215, 150, 0.35)');
+  glow.addColorStop(1, 'rgba(245, 215, 150, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(620, 110, 95, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff5d6';
+  ctx.beginPath();
+  ctx.arc(620, 110, 24, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawDistantMountains() {
+  ctx.fillStyle = '#244048';
+  ctx.beginPath();
+  ctx.moveTo(0, 340);
+  ctx.lineTo(110, 235);
+  ctx.lineTo(240, 300);
+  ctx.lineTo(390, 210);
+  ctx.lineTo(540, 285);
+  ctx.lineTo(680, 225);
+  ctx.lineTo(800, 290);
+  ctx.lineTo(800, 380);
+  ctx.lineTo(0, 380);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#1b3138';
+  ctx.beginPath();
+  ctx.moveTo(0, 355);
+  ctx.lineTo(170, 275);
+  ctx.lineTo(320, 330);
+  ctx.lineTo(490, 260);
+  ctx.lineTo(650, 325);
+  ctx.lineTo(800, 270);
+  ctx.lineTo(800, 380);
+  ctx.lineTo(0, 380);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawPavilion(x, y) {
+  // Base platform
+  ctx.fillStyle = '#5a5f63';
+  ctx.fillRect(x - 75, y + 60, 150, 14);
+
+  // Pillars
+  ctx.fillStyle = '#7d2922';
+  ctx.fillRect(x - 56, y, 10, 60);
+  ctx.fillRect(x + 46, y, 10, 60);
+  ctx.fillRect(x - 18, y + 6, 8, 54);
+  ctx.fillRect(x + 10, y + 6, 8, 54);
+
+  // Decorative eaves / lower roof
+  ctx.fillStyle = '#1f4d3f';
+  ctx.beginPath();
+  ctx.moveTo(x - 90, y + 4);
+  ctx.quadraticCurveTo(x, y - 22, x + 90, y + 4);
+  ctx.lineTo(x + 74, y + 12);
+  ctx.lineTo(x - 74, y + 12);
+  ctx.closePath();
+  ctx.fill();
+
+  // Upper roof tier
+  ctx.beginPath();
+  ctx.moveTo(x - 62, y - 20);
+  ctx.quadraticCurveTo(x, y - 52, x + 62, y - 20);
+  ctx.lineTo(x + 48, y - 12);
+  ctx.lineTo(x - 48, y - 12);
+  ctx.closePath();
+  ctx.fill();
+
+  // Roof ridge & finial
+  ctx.fillStyle = '#d4af37';
+  ctx.fillRect(x - 3, y - 56, 6, 14);
+  ctx.beginPath();
+  ctx.arc(x, y - 58, 5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawStoneLantern(x, y) {
+  ctx.fillStyle = '#6f777a';
+  // Base & post
+  ctx.fillRect(x - 10, y + 26, 20, 6);
+  ctx.fillRect(x - 4, y + 6, 8, 20);
+  // Lantern housing
+  ctx.fillRect(x - 9, y - 8, 18, 14);
+  // Warm paper glow
+  ctx.fillStyle = '#ffd97d';
+  ctx.fillRect(x - 5, y - 5, 10, 8);
+  // Roof cap
+  ctx.fillStyle = '#5c6467';
+  ctx.beginPath();
+  ctx.moveTo(x - 15, y - 8);
+  ctx.lineTo(x, y - 19);
+  ctx.lineTo(x + 15, y - 8);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawBambooCluster(x, baseY, count) {
+  for (let i = 0; i < count; i++) {
+    const stalkX = x + i * 11;
+    const height = 85 + (i % 3) * 22;
+    ctx.strokeStyle = i % 2 === 0 ? '#2f6e49' : '#3d8559';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(stalkX, baseY);
+    ctx.lineTo(stalkX + (i % 2 === 0 ? -4 : 4), baseY - height);
+    ctx.stroke();
+
+    // Leaf clusters
+    ctx.fillStyle = '#489966';
+    ctx.beginPath();
+    ctx.ellipse(stalkX + 6, baseY - height + 10, 10, 3, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(stalkX - 6, baseY - height + 24, 10, 3, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawTerraceFloorAndBalustrade() {
+  const horizonY = 380;
+
+  // Stone terrace floor
+  const floorGrad = ctx.createLinearGradient(0, horizonY, 0, canvas.height);
+  floorGrad.addColorStop(0, '#4f5759');
+  floorGrad.addColorStop(1, '#313739');
+  ctx.fillStyle = floorGrad;
+  ctx.fillRect(0, horizonY, canvas.width, canvas.height - horizonY);
+
+  // Subtle flagstone grid lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1;
+  for (let y = horizonY + 28; y < canvas.height; y += 36) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
+  for (let x = 0; x <= canvas.width; x += 80) {
+    ctx.beginPath();
+    ctx.moveTo(x, horizonY);
+    ctx.lineTo(x + (x - canvas.width / 2) * 0.25, canvas.height);
+    ctx.stroke();
+  }
+
+  // Carved stone balustrade along the terrace edge
+  ctx.fillStyle = '#6c7375';
+  ctx.fillRect(0, horizonY - 12, canvas.width, 12);
+  ctx.fillStyle = '#7e8688';
+  ctx.fillRect(0, horizonY - 34, canvas.width, 6);
+
+  for (let x = 20; x < canvas.width; x += 64) {
+    ctx.fillStyle = '#757d80';
+    ctx.fillRect(x, horizonY - 40, 14, 34);
+    ctx.fillStyle = '#8b9496';
+    ctx.fillRect(x - 2, horizonY - 44, 18, 5);
+  }
+}
+
+function drawImperialTerraceGarden() {
+  drawSky();
+  drawDistantMountains();
+  drawBambooCluster(30, 380, 5);
+  drawBambooCluster(715, 380, 5);
+  drawPavilion(170, 306);
+  drawTerraceFloorAndBalustrade();
+  drawStoneLantern(330, 354);
+  drawStoneLantern(650, 354);
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawImperialTerraceGarden();
 }
 
 function gameLoop(timestamp) {
