@@ -22,8 +22,89 @@ const lightCollectors = [
 
 let elapsedTime = 0;
 
+const cursor = {
+  x: canvas.width / 2,
+  y: canvas.height / 2,
+  radius: 14,
+  speed: 280,
+  isPressed: false
+};
+
+const keys = {};
+
+function getCanvasCoords(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+    y: ((event.clientY - rect.top) / rect.height) * canvas.height
+  };
+}
+
+function interactAtCursor() {
+  let nearest = null;
+  let minDist = 75;
+
+  for (const heliostat of heliostats) {
+    const dist = Math.hypot(heliostat.x - cursor.x, heliostat.y - cursor.y);
+    if (dist < minDist) {
+      minDist = dist;
+      nearest = heliostat;
+    }
+  }
+
+  if (nearest) {
+    nearest.angle += Math.PI / 8;
+  }
+}
+
+canvas.addEventListener('mousemove', (e) => {
+  const pos = getCanvasCoords(e);
+  cursor.x = pos.x;
+  cursor.y = pos.y;
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  const pos = getCanvasCoords(e);
+  cursor.x = pos.x;
+  cursor.y = pos.y;
+  cursor.isPressed = true;
+  interactAtCursor();
+});
+
+window.addEventListener('mouseup', () => {
+  cursor.isPressed = false;
+});
+
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'Space' || e.code === 'Enter') {
+    cursor.isPressed = true;
+    interactAtCursor();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+  if (e.code === 'Space' || e.code === 'Enter') {
+    cursor.isPressed = false;
+  }
+});
+
 function update(deltaTime) {
   elapsedTime += deltaTime;
+
+  let dx = 0;
+  let dy = 0;
+  if (keys['ArrowLeft'] || keys['KeyA']) dx -= 1;
+  if (keys['ArrowRight'] || keys['KeyD']) dx += 1;
+  if (keys['ArrowUp'] || keys['KeyW']) dy -= 1;
+  if (keys['ArrowDown'] || keys['KeyS']) dy += 1;
+
+  if (dx !== 0 || dy !== 0) {
+    const len = Math.hypot(dx, dy);
+    cursor.x = Math.max(0, Math.min(canvas.width, cursor.x + (dx / len) * cursor.speed * deltaTime));
+    cursor.y = Math.max(0, Math.min(canvas.height, cursor.y + (dy / len) * cursor.speed * deltaTime));
+  }
 
   for (const collector of lightCollectors) {
     collector.x = collector.baseX + Math.sin(elapsedTime * collector.speed + collector.phase) * collector.range;
@@ -335,12 +416,32 @@ function drawLightCollector({ x, y }) {
   ctx.restore();
 }
 
+function drawPlayerCursor() {
+  ctx.save();
+  ctx.translate(cursor.x, cursor.y);
+
+  const r = cursor.isPressed ? cursor.radius * 0.85 : cursor.radius;
+  ctx.strokeStyle = cursor.isPressed ? '#fff5d6' : '#6ff7c5';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = cursor.isPressed ? '#ffd97d' : '#d4af37';
+  ctx.beginPath();
+  ctx.arc(0, 0, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawImperialTerraceGarden();
   sunMirrorMounts.forEach(drawSunMirrorMount);
   heliostats.forEach(drawJadeTabletHeliostat);
   lightCollectors.forEach(drawLightCollector);
+  drawPlayerCursor();
 }
 
 function gameLoop(timestamp) {
