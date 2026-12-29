@@ -40,22 +40,41 @@ function getCanvasCoords(event) {
   };
 }
 
-function interactAtCursor() {
+function getNearestTarget(list, maxDist = 75) {
   let nearest = null;
-  let minDist = 75;
+  let minDist = maxDist;
 
-  for (const heliostat of heliostats) {
-    const dist = Math.hypot(heliostat.x - cursor.x, heliostat.y - cursor.y);
+  for (const item of list) {
+    const dist = Math.hypot(item.x - cursor.x, item.y - cursor.y);
     if (dist < minDist) {
       minDist = dist;
-      nearest = heliostat;
+      nearest = item;
     }
   }
 
-  if (nearest) {
-    nearest.angle += Math.PI / 8;
+  return nearest;
+}
+
+function interactAtCursor() {
+  const nearestMirror = getNearestTarget(sunMirrorMounts, 75);
+  if (nearestMirror) {
+    nearestMirror.tilt += Math.PI / 12;
+    return;
+  }
+
+  const nearestHeliostat = getNearestTarget(heliostats, 75);
+  if (nearestHeliostat) {
+    nearestHeliostat.angle += Math.PI / 8;
   }
 }
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const nearestMirror = getNearestTarget(sunMirrorMounts, 120);
+  if (nearestMirror) {
+    nearestMirror.tilt += Math.sign(e.deltaY) * 0.12;
+  }
+}, { passive: false });
 
 canvas.addEventListener('mousemove', (e) => {
   const pos = getCanvasCoords(e);
@@ -104,6 +123,14 @@ function update(deltaTime) {
     const len = Math.hypot(dx, dy);
     cursor.x = Math.max(0, Math.min(canvas.width, cursor.x + (dx / len) * cursor.speed * deltaTime));
     cursor.y = Math.max(0, Math.min(canvas.height, cursor.y + (dy / len) * cursor.speed * deltaTime));
+  }
+
+  if (keys['KeyQ'] || keys['KeyE']) {
+    const nearestMirror = getNearestTarget(sunMirrorMounts, 150);
+    if (nearestMirror) {
+      const dir = (keys['KeyE'] ? 1 : 0) - (keys['KeyQ'] ? 1 : 0);
+      nearestMirror.tilt += dir * 1.8 * deltaTime;
+    }
   }
 
   for (const collector of lightCollectors) {
