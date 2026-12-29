@@ -61,6 +61,17 @@ function loadLevel(index) {
 loadLevel(0);
 
 let elapsedTime = 0;
+let dayProgress = 0;
+let allDayIllumination = 0;
+const DAY_DURATION = 45; // seconds for a full day cycle
+
+function getSunPosition() {
+  const angle = Math.PI - dayProgress * Math.PI;
+  return {
+    x: canvas.width / 2 + Math.cos(angle) * 300,
+    y: 310 - Math.sin(angle) * 220
+  };
+}
 
 const cursor = {
   x: canvas.width / 2,
@@ -151,6 +162,7 @@ window.addEventListener('keyup', (e) => {
 
 function update(deltaTime) {
   elapsedTime += deltaTime;
+  dayProgress = (dayProgress + deltaTime / DAY_DURATION) % 1;
 
   let dx = 0;
   let dy = 0;
@@ -205,6 +217,11 @@ function update(deltaTime) {
     collector.charge = Math.max(0, Math.min(1, collector.charge + rate * deltaTime));
   }
 
+  const litCount = lightCollectors.filter((c) => c.illuminated).length;
+  if (lightCollectors.length > 0 && litCount > 0) {
+    allDayIllumination = Math.min(100, allDayIllumination + (litCount / lightCollectors.length) * (deltaTime / DAY_DURATION) * 100);
+  }
+
   if (lightCollectors.length > 0 && lightCollectors.every((c) => c.charge >= 1)) {
     const nextIndex = (currentLevelIndex + 1) % levels.length;
     loadLevel(nextIndex);
@@ -218,6 +235,7 @@ function update(deltaTime) {
 }
 
 function drawSky() {
+  const sun = getSunPosition();
   const skyGrad = ctx.createLinearGradient(0, 0, 0, 380);
   skyGrad.addColorStop(0, '#132433');
   skyGrad.addColorStop(0.55, '#294c56');
@@ -226,18 +244,18 @@ function drawSky() {
   ctx.fillRect(0, 0, canvas.width, 380);
 
   // Soft sun/moon glow
-  const glow = ctx.createRadialGradient(620, 110, 10, 620, 110, 95);
+  const glow = ctx.createRadialGradient(sun.x, sun.y, 10, sun.x, sun.y, 95);
   glow.addColorStop(0, 'rgba(255, 240, 200, 0.95)');
   glow.addColorStop(0.35, 'rgba(245, 215, 150, 0.35)');
   glow.addColorStop(1, 'rgba(245, 215, 150, 0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(620, 110, 95, 0, Math.PI * 2);
+  ctx.arc(sun.x, sun.y, 95, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#fff5d6';
   ctx.beginPath();
-  ctx.arc(620, 110, 24, 0, Math.PI * 2);
+  ctx.arc(sun.x, sun.y, 24, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -579,8 +597,7 @@ function drawTrackingConnections() {
 }
 
 function drawSunlightBeams() {
-  const sunX = 620;
-  const sunY = 110;
+  const { x: sunX, y: sunY } = getSunPosition();
 
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
@@ -638,6 +655,29 @@ function drawSunlightBeams() {
   ctx.restore();
 }
 
+function drawAllDayProgressHUD() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 26, 32, 0.72)';
+  ctx.fillRect(16, 14, 270, 52);
+  ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(16, 14, 270, 52);
+
+  ctx.fillStyle = '#f5e6c4';
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillText(levels[currentLevelIndex].name, 26, 32);
+
+  ctx.fillStyle = '#6ff7c5';
+  ctx.fillText(`All-Day Illumination: ${Math.round(allDayIllumination)}%`, 26, 52);
+
+  // Day progress bar
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+  ctx.fillRect(190, 42, 84, 8);
+  ctx.fillStyle = '#ffd97d';
+  ctx.fillRect(190, 42, 84 * dayProgress, 8);
+  ctx.restore();
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawImperialTerraceGarden();
@@ -646,6 +686,7 @@ function render() {
   sunMirrorMounts.forEach(drawSunMirrorMount);
   heliostats.forEach(drawJadeTabletHeliostat);
   lightCollectors.forEach(drawLightCollector);
+  drawAllDayProgressHUD();
   drawPlayerCursor();
 }
 
