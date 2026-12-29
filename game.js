@@ -15,9 +15,9 @@ const sunMirrorMounts = [
 ];
 
 const lightCollectors = [
-  { x: 260, y: 415, baseX: 260, range: 70, speed: 1.4, phase: 0 },
-  { x: 480, y: 435, baseX: 480, range: 90, speed: 1.1, phase: Math.PI / 2 },
-  { x: 610, y: 405, baseX: 610, range: 55, speed: 1.7, phase: Math.PI }
+  { x: 260, y: 415, baseX: 260, range: 70, speed: 1.4, phase: 0, illuminated: false, charge: 0 },
+  { x: 480, y: 435, baseX: 480, range: 90, speed: 1.1, phase: Math.PI / 2, illuminated: false, charge: 0 },
+  { x: 610, y: 405, baseX: 610, range: 55, speed: 1.7, phase: Math.PI, illuminated: false, charge: 0 }
 ];
 
 const trackingConnections = [
@@ -143,6 +143,34 @@ function update(deltaTime) {
 
   for (const collector of lightCollectors) {
     collector.x = collector.baseX + Math.sin(elapsedTime * collector.speed + collector.phase) * collector.range;
+    collector.illuminated = false;
+  }
+
+  // Detect collector illumination from mirror mounts
+  for (const mount of sunMirrorMounts) {
+    let nearest = null;
+    let minDist = Infinity;
+    for (const collector of lightCollectors) {
+      const d = Math.hypot(collector.x - mount.x, collector.y - mount.y);
+      if (d < minDist) {
+        minDist = d;
+        nearest = collector;
+      }
+    }
+
+    if (nearest) {
+      const targetAngle = Math.atan2(nearest.y - (mount.y - 16), nearest.x - mount.x);
+      const beamAngle = mount.tilt - Math.PI / 2;
+      const diff = Math.atan2(Math.sin(targetAngle - beamAngle), Math.cos(targetAngle - beamAngle));
+      if (Math.abs(diff) < 0.65) {
+        nearest.illuminated = true;
+      }
+    }
+  }
+
+  for (const collector of lightCollectors) {
+    const rate = collector.illuminated ? 0.85 : -0.45;
+    collector.charge = Math.max(0, Math.min(1, collector.charge + rate * deltaTime));
   }
 
   for (const conn of trackingConnections) {
@@ -427,7 +455,7 @@ function drawSunMirrorMount({ x, y, tilt }) {
   ctx.restore();
 }
 
-function drawLightCollector({ x, y }) {
+function drawLightCollector({ x, y, illuminated, charge }) {
   ctx.save();
   ctx.translate(x, y);
 
@@ -437,17 +465,37 @@ function drawLightCollector({ x, y }) {
   ctx.ellipse(0, 26, 18, 5, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Illumination aura when receiving sunlight
+  if (charge > 0.02) {
+    const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, 28);
+    aura.addColorStop(0, `rgba(255, 240, 160, ${0.45 * charge})`);
+    aura.addColorStop(1, 'rgba(111, 247, 197, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // Outer brass collector ring
-  ctx.strokeStyle = '#d4af37';
+  ctx.strokeStyle = illuminated ? '#ffe57f' : '#d4af37';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(0, 0, 16, 0, Math.PI * 2);
   ctx.stroke();
 
+  // Charge progress arc
+  if (charge > 0.01) {
+    ctx.strokeStyle = '#6ff7c5';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge);
+    ctx.stroke();
+  }
+
   // Glowing jade-gold collector core
   const coreGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, 14);
   coreGrad.addColorStop(0, '#fff9d6');
-  coreGrad.addColorStop(0.45, '#6ff7c5');
+  coreGrad.addColorStop(0.45, illuminated ? '#a8ffdf' : '#6ff7c5');
   coreGrad.addColorStop(1, 'rgba(31, 158, 117, 0.15)');
   ctx.fillStyle = coreGrad;
   ctx.beginPath();
