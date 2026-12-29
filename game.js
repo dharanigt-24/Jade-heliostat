@@ -23,22 +23,26 @@ const levels = [
   {
     name: 'Level 2: Twin Lantern Terrace',
     heliostats: [
-      { x: 260, y: 485, angle: -0.2, scale: 1 },
-      { x: 540, y: 485, angle: 0.2, scale: 1 }
+      { x: 220, y: 485, angle: -0.35, scale: 1 },
+      { x: 400, y: 495, angle: 0, scale: 1.05 },
+      { x: 580, y: 485, angle: 0.35, scale: 1 }
     ],
     sunMirrorMounts: [
-      { x: 150, y: 530, tilt: 0.1 },
-      { x: 650, y: 530, tilt: -0.1 }
+      { x: 140, y: 530, tilt: -0.6 },
+      { x: 660, y: 530, tilt: 0.6 }
     ],
     lightCollectors: [
-      { x: 260, y: 415, baseX: 260, range: 75, speed: 1.4, phase: 0, illuminated: false, charge: 0 },
-      { x: 540, y: 425, baseX: 540, range: 85, speed: 1.7, phase: Math.PI / 2, illuminated: false, charge: 0 }
+      { x: 230, y: 410, baseX: 230, range: 85, speed: 1.7, phase: 0, illuminated: false, charge: 0 },
+      { x: 400, y: 435, baseX: 400, range: 110, speed: 2.0, phase: Math.PI / 3, illuminated: false, charge: 0 },
+      { x: 570, y: 410, baseX: 570, range: 85, speed: 1.8, phase: Math.PI, illuminated: false, charge: 0 }
     ],
     getConnections: (mirrors, helios, collectors) => [
       { source: mirrors[0], target: helios[0], type: 'mirror-to-heliostat' },
       { source: helios[0], target: collectors[0], type: 'heliostat-to-collector' },
-      { source: mirrors[1], target: helios[1], type: 'mirror-to-heliostat' },
-      { source: helios[1], target: collectors[1], type: 'heliostat-to-collector' }
+      { source: mirrors[0], target: helios[1], type: 'mirror-to-heliostat' },
+      { source: helios[1], target: collectors[1], type: 'heliostat-to-collector' },
+      { source: mirrors[1], target: helios[2], type: 'mirror-to-heliostat' },
+      { source: helios[2], target: collectors[2], type: 'heliostat-to-collector' }
     ]
   }
 ];
