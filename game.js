@@ -19,6 +19,27 @@ const levels = [
       { source: mirrors[0], target: helios[0], type: 'mirror-to-heliostat' },
       { source: helios[0], target: collectors[0], type: 'heliostat-to-collector' }
     ]
+  },
+  {
+    name: 'Level 2: Twin Lantern Terrace',
+    heliostats: [
+      { x: 260, y: 485, angle: -0.2, scale: 1 },
+      { x: 540, y: 485, angle: 0.2, scale: 1 }
+    ],
+    sunMirrorMounts: [
+      { x: 150, y: 530, tilt: 0.1 },
+      { x: 650, y: 530, tilt: -0.1 }
+    ],
+    lightCollectors: [
+      { x: 260, y: 415, baseX: 260, range: 75, speed: 1.4, phase: 0, illuminated: false, charge: 0 },
+      { x: 540, y: 425, baseX: 540, range: 85, speed: 1.7, phase: Math.PI / 2, illuminated: false, charge: 0 }
+    ],
+    getConnections: (mirrors, helios, collectors) => [
+      { source: mirrors[0], target: helios[0], type: 'mirror-to-heliostat' },
+      { source: helios[0], target: collectors[0], type: 'heliostat-to-collector' },
+      { source: mirrors[1], target: helios[1], type: 'mirror-to-heliostat' },
+      { source: helios[1], target: collectors[1], type: 'heliostat-to-collector' }
+    ]
   }
 ];
 
@@ -182,6 +203,11 @@ function update(deltaTime) {
   for (const collector of lightCollectors) {
     const rate = collector.illuminated ? 0.85 : -0.45;
     collector.charge = Math.max(0, Math.min(1, collector.charge + rate * deltaTime));
+  }
+
+  if (lightCollectors.length > 0 && lightCollectors.every((c) => c.charge >= 1)) {
+    const nextIndex = (currentLevelIndex + 1) % levels.length;
+    loadLevel(nextIndex);
   }
 
   for (const conn of trackingConnections) {
