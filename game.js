@@ -20,6 +20,14 @@ const lightCollectors = [
   { x: 610, y: 405, baseX: 610, range: 55, speed: 1.7, phase: Math.PI }
 ];
 
+const trackingConnections = [
+  { source: sunMirrorMounts[0], target: heliostats[0], type: 'mirror-to-heliostat' },
+  { source: heliostats[0], target: lightCollectors[0], type: 'heliostat-to-collector' },
+  { source: heliostats[1], target: lightCollectors[1], type: 'heliostat-to-collector' },
+  { source: sunMirrorMounts[1], target: heliostats[2], type: 'mirror-to-heliostat' },
+  { source: heliostats[2], target: lightCollectors[2], type: 'heliostat-to-collector' }
+];
+
 let elapsedTime = 0;
 
 const cursor = {
@@ -135,6 +143,12 @@ function update(deltaTime) {
 
   for (const collector of lightCollectors) {
     collector.x = collector.baseX + Math.sin(elapsedTime * collector.speed + collector.phase) * collector.range;
+  }
+
+  for (const conn of trackingConnections) {
+    if (conn.type === 'heliostat-to-collector') {
+      conn.source.angle = Math.atan2(conn.target.y - conn.source.y, conn.target.x - conn.source.x) + Math.PI / 2;
+    }
   }
 }
 
@@ -462,9 +476,27 @@ function drawPlayerCursor() {
   ctx.restore();
 }
 
+function drawTrackingConnections() {
+  for (const conn of trackingConnections) {
+    ctx.save();
+    ctx.strokeStyle = conn.type === 'mirror-to-heliostat'
+      ? 'rgba(255, 224, 130, 0.55)'
+      : 'rgba(111, 247, 197, 0.6)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([8, 6]);
+    ctx.lineDashOffset = -elapsedTime * 28;
+    ctx.beginPath();
+    ctx.moveTo(conn.source.x, conn.source.y - 14);
+    ctx.lineTo(conn.target.x, conn.target.y - 14);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawImperialTerraceGarden();
+  drawTrackingConnections();
   sunMirrorMounts.forEach(drawSunMirrorMount);
   heliostats.forEach(drawJadeTabletHeliostat);
   lightCollectors.forEach(drawLightCollector);
