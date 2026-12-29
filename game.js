@@ -61,6 +61,8 @@ const counterweights = [
 function loadLevel(index) {
   const level = levels[index];
   currentLevelIndex = index;
+  dayProgress = 0;
+  allDayIllumination = 0;
   heliostats = level.heliostats.map((h) => ({ ...h }));
   sunMirrorMounts = level.sunMirrorMounts.map((m) => ({ ...m }));
   lightCollectors = level.lightCollectors.map((c) => ({ ...c }));
@@ -1035,7 +1037,7 @@ function render() {
 }
 
 function gameLoop(timestamp) {
-  const deltaTime = (timestamp - lastTime) / 1000;
+  const deltaTime = Math.min((timestamp - lastTime) / 1000, 0.1);
   lastTime = timestamp;
 
   update(deltaTime);
