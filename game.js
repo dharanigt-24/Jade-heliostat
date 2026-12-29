@@ -63,6 +63,7 @@ loadLevel(0);
 let elapsedTime = 0;
 let dayProgress = 0;
 let allDayIllumination = 0;
+let gameState = 'playing';
 const DAY_DURATION = 45; // seconds for a full day cycle
 
 function getSunPosition() {
@@ -107,6 +108,13 @@ function getNearestTarget(list, maxDist = 75) {
 }
 
 function interactAtCursor() {
+  if (gameState === 'victory') {
+    gameState = 'playing';
+    const nextIndex = (currentLevelIndex + 1) % levels.length;
+    loadLevel(nextIndex);
+    return;
+  }
+
   const nearestMirror = getNearestTarget(sunMirrorMounts, 75);
   if (nearestMirror) {
     nearestMirror.tilt += Math.PI / 12;
@@ -161,6 +169,10 @@ window.addEventListener('keyup', (e) => {
 });
 
 function update(deltaTime) {
+  if (gameState !== 'playing') {
+    return;
+  }
+
   elapsedTime += deltaTime;
   dayProgress = (dayProgress + deltaTime / DAY_DURATION) % 1;
 
@@ -223,8 +235,7 @@ function update(deltaTime) {
   }
 
   if (lightCollectors.length > 0 && lightCollectors.every((c) => c.charge >= 1)) {
-    const nextIndex = (currentLevelIndex + 1) % levels.length;
-    loadLevel(nextIndex);
+    gameState = 'victory';
   }
 
   for (const conn of trackingConnections) {
@@ -678,6 +689,40 @@ function drawAllDayProgressHUD() {
   ctx.restore();
 }
 
+function drawVictoryScreen() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(10, 20, 26, 0.78)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const boxW = 420;
+  const boxH = 210;
+  const boxX = (canvas.width - boxW) / 2;
+  const boxY = (canvas.height - boxH) / 2;
+
+  ctx.fillStyle = '#152930';
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#6ff7c5';
+  ctx.font = 'bold 28px system-ui, sans-serif';
+  ctx.fillText('Level Complete!', canvas.width / 2, boxY + 58);
+
+  ctx.fillStyle = '#f5e6c4';
+  ctx.font = '16px system-ui, sans-serif';
+  ctx.fillText(levels[currentLevelIndex].name, canvas.width / 2, boxY + 95);
+
+  ctx.fillStyle = '#ffd97d';
+  ctx.fillText(`All-Day Illumination: ${Math.round(allDayIllumination)}%`, canvas.width / 2, boxY + 130);
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+  ctx.font = '14px system-ui, sans-serif';
+  ctx.fillText('Click or press Space / Enter to continue', canvas.width / 2, boxY + 174);
+  ctx.restore();
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawImperialTerraceGarden();
@@ -687,6 +732,9 @@ function render() {
   heliostats.forEach(drawJadeTabletHeliostat);
   lightCollectors.forEach(drawLightCollector);
   drawAllDayProgressHUD();
+  if (gameState === 'victory') {
+    drawVictoryScreen();
+  }
   drawPlayerCursor();
 }
 
