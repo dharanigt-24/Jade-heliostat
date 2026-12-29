@@ -130,6 +130,12 @@ function interactAtCursor() {
     return;
   }
 
+  if (gameState === 'failure') {
+    gameState = 'playing';
+    loadLevel(currentLevelIndex);
+    return;
+  }
+
   const nearestMirror = getNearestTarget(sunMirrorMounts, 75);
   if (nearestMirror) {
     nearestMirror.tilt += Math.PI / 12;
@@ -221,6 +227,24 @@ function update(deltaTime) {
   for (const cw of counterweights) {
     cw.y = cw.baseY + Math.sin(elapsedTime * cw.speed + cw.phase) * cw.range;
     cw.crackProgress = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(elapsedTime * 0.9 + cw.phase));
+
+    // Collision with player cursor
+    const closestX = Math.max(cw.x - 18, Math.min(cursor.x, cw.x + 18));
+    const closestY = Math.max(cw.y - 22, Math.min(cursor.y, cw.y + 22));
+    if (Math.hypot(cursor.x - closestX, cursor.y - closestY) < cursor.radius) {
+      gameState = 'failure';
+      return;
+    }
+
+    // Collision with light collectors
+    for (const collector of lightCollectors) {
+      const colX = Math.max(cw.x - 18, Math.min(collector.x, cw.x + 18));
+      const colY = Math.max(cw.y - 22, Math.min(collector.y, cw.y + 22));
+      if (Math.hypot(collector.x - colX, collector.y - colY) < 16) {
+        gameState = 'failure';
+        return;
+      }
+    }
   }
 
   // Detect collector illumination from mirror mounts
@@ -828,6 +852,37 @@ function drawVictoryScreen() {
   ctx.restore();
 }
 
+function drawFailureScreen() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(20, 8, 10, 0.8)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const boxW = 420;
+  const boxH = 190;
+  const boxX = (canvas.width - boxW) / 2;
+  const boxY = (canvas.height - boxH) / 2;
+
+  ctx.fillStyle = '#291418';
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeStyle = '#d9534f';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff7b7b';
+  ctx.font = 'bold 28px system-ui, sans-serif';
+  ctx.fillText('Counterweight Impact!', canvas.width / 2, boxY + 58);
+
+  ctx.fillStyle = '#f5e6c4';
+  ctx.font = '16px system-ui, sans-serif';
+  ctx.fillText(levels[currentLevelIndex].name, canvas.width / 2, boxY + 95);
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.font = '14px system-ui, sans-serif';
+  ctx.fillText('Click or press Space / Enter to retry', canvas.width / 2, boxY + 145);
+  ctx.restore();
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawImperialTerraceGarden();
@@ -841,6 +896,8 @@ function render() {
   drawAllDayProgressHUD();
   if (gameState === 'victory') {
     drawVictoryScreen();
+  } else if (gameState === 'failure') {
+    drawFailureScreen();
   }
   drawPlayerCursor();
 }
