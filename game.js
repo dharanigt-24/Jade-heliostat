@@ -52,6 +52,8 @@ let heliostats = [];
 let sunMirrorMounts = [];
 let lightCollectors = [];
 let trackingConnections = [];
+let dayProgress = 0;
+let allDayIllumination = 0;
 
 const counterweights = [
   { x: 105, y: 420, baseY: 420, range: 35, speed: 1.2, phase: 0, crackProgress: 0.35 },
@@ -72,8 +74,6 @@ function loadLevel(index) {
 loadLevel(0);
 
 let elapsedTime = 0;
-let dayProgress = 0;
-let allDayIllumination = 0;
 let spotlightAngle = 0;
 let gameState = 'playing';
 const DAY_DURATION = 45; // seconds for a full day cycle
