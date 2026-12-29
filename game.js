@@ -81,6 +81,59 @@ visibilityCanvas.width = canvas.width;
 visibilityCanvas.height = canvas.height;
 const visCtx = visibilityCanvas.getContext('2d');
 
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      audioCtx = new AudioCtx();
+    }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playTone(freq, duration, type = 'sine', volume = 0.08) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function playRotateSound() {
+  ensureAudio();
+  playTone(520, 0.08, 'triangle', 0.06);
+}
+
+function playVictorySound() {
+  ensureAudio();
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    setTimeout(() => playTone(freq, 0.25, 'sine', 0.07), i * 85);
+  });
+}
+
+function playFailureSound() {
+  ensureAudio();
+  playTone(130, 0.35, 'sawtooth', 0.08);
+}
+
+const ambientMotes = Array.from({ length: 18 }, (_, i) => ({
+  x: (i * 47) % canvas.width,
+  y: 120 + ((i * 73) % 440),
+  radius: 1.2 + (i % 3) * 0.7,
+  speedX: 8 + (i % 4) * 4,
+  phase: i * 0.7
+}));
+
 function getSunPosition() {
   const angle = Math.PI - dayProgress * Math.PI;
   return {
@@ -139,12 +192,14 @@ function interactAtCursor() {
   const nearestMirror = getNearestTarget(sunMirrorMounts, 75);
   if (nearestMirror) {
     nearestMirror.tilt += Math.PI / 12;
+    playRotateSound();
     return;
   }
 
   const nearestHeliostat = getNearestTarget(heliostats, 75);
   if (nearestHeliostat) {
     nearestHeliostat.angle += Math.PI / 8;
+    playRotateSound();
   }
 }
 
@@ -233,6 +288,7 @@ function update(deltaTime) {
     const closestY = Math.max(cw.y - 22, Math.min(cursor.y, cw.y + 22));
     if (Math.hypot(cursor.x - closestX, cursor.y - closestY) < cursor.radius) {
       gameState = 'failure';
+      playFailureSound();
       return;
     }
 
@@ -242,6 +298,7 @@ function update(deltaTime) {
       const colY = Math.max(cw.y - 22, Math.min(collector.y, cw.y + 22));
       if (Math.hypot(collector.x - colX, collector.y - colY) < 16) {
         gameState = 'failure';
+        playFailureSound();
         return;
       }
     }
@@ -281,6 +338,12 @@ function update(deltaTime) {
 
   if (lightCollectors.length > 0 && lightCollectors.every((c) => c.charge >= 1)) {
     gameState = 'victory';
+    playVictorySound();
+  }
+
+  for (const mote of ambientMotes) {
+    mote.x = (mote.x + mote.speedX * deltaTime) % canvas.width;
+    mote.y += Math.sin(elapsedTime * 1.5 + mote.phase) * 10 * deltaTime;
   }
 
   for (const conn of trackingConnections) {
@@ -834,6 +897,18 @@ function drawAllDayProgressHUD() {
   ctx.restore();
 }
 
+function drawAmbientMotes() {
+  ctx.save();
+  for (const mote of ambientMotes) {
+    const alpha = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(elapsedTime * 2 + mote.phase));
+    ctx.fillStyle = `rgba(255, 240, 180, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(mote.x, mote.y, mote.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawVictoryScreen() {
   ctx.save();
   ctx.fillStyle = 'rgba(10, 20, 26, 0.78)';
@@ -930,6 +1005,7 @@ function drawFailureScreen() {
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawImperialTerraceGarden();
+  drawAmbientMotes();
   drawSunlightBeams();
   drawTrackingConnections();
   sunMirrorMounts.forEach(drawSunMirrorMount);
